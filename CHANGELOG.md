@@ -5,6 +5,8 @@ more; a bigger novelty raises MINOR (PATCH from 0 again).
 
 ## 0.3 — Statistics and the benchmark
 
+- **0.3.1** (2026-11-28) The self-update check no longer uses the GitHub API: it allows only 60 requests an hour for the whole home network (every computer and app together), and once they were used up updates silently stopped. FVP now reads the newest release from github.com/…/releases/latest, which has no such limit (the API is only a fallback)
+
 - **0.3.0** (2026-11-15) After a seek (and at the film's start) the picture waits until a second of the film is ready and only then plays: the first frames come slower than they play, and it stuttered until they caught up. **Statistics** on the picture (`o`, Tab or the menu), refreshed every second: the film and the screen, what makes the frames in between (which preset, on which processor, how many a second against how many are needed), what upscales (which step, on which card, a frame's drawing time against the time there is), decoding, the processor (cores / threads, each thread's load, how many threads the frame maker, the decoder and mpv take) and each graphics card's load and memory. **Benchmark** (`b`, the menu, or `fvp bench FILM`): measures what this computer can do for its own screen (its size and rate, 4K at 60 Hz for example) and sets the best frames-in-between preset and the best upscaling step that keep up; about half a minute, the film goes on where it was. It runs by itself the first time a film of a new size is played on a computer
 
 ## 0.2 — Menu, seek bar, subtitles

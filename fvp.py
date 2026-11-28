@@ -33,7 +33,7 @@ import threading
 import time
 
 APP = "fvp"
-APP_VERSION = "0.3.0"  # 0.MINOR.PATCH: every change a version (PATCH + 1), a bigger novelty MINOR + 1
+APP_VERSION = "0.3.1"  # 0.MINOR.PATCH: every change a version (PATCH + 1), a bigger novelty MINOR + 1
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), APP)
 CONFIG = os.path.join(CONFIG_DIR, "config.json")
@@ -1337,6 +1337,33 @@ def _ver(text: str) -> tuple:
     return tuple(int(n) for n in re.findall(r"\d+", text)[:3])
 
 
+def latest_tag(agent: dict) -> str:
+    """The newest release's tag ("v0.3.0"): from github.com/…/releases/latest, which redirects to it. Not the API:
+    that allows 60 requests an hour for the whole home network, shared by every computer and app (Rádio Beat saw
+    "GitHub nedostupný" when they were used up); the API only when the redirect gives nothing. '' when neither."""
+    import urllib.error
+    import urllib.request
+
+    class Stay(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None  # (the 302 itself is the answer)
+    try:
+        req = urllib.request.Request(f"https://github.com/{REPO}/releases/latest", headers=agent, method="HEAD")
+        urllib.request.build_opener(Stay).open(req, timeout=2.5)
+    except urllib.error.HTTPError as e:
+        m = re.search(r"/releases/tag/(v[\d.]+)$", e.headers.get("Location") or "")
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    try:
+        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest", headers=agent)
+        with urllib.request.urlopen(req, timeout=2.5) as r:
+            return json.load(r)["tag_name"]
+    except Exception:
+        return ""
+
+
 def auto_update(argv: list[str]) -> None:
     """At the start of playing: when GitHub has a newer release, it's downloaded, installed (install.sh) and
     started in this one's place. Only the installed copy does it (not one run from its source folder), not
@@ -1348,11 +1375,8 @@ def auto_update(argv: list[str]) -> None:
             or os.path.realpath(HERE) != os.path.realpath(INSTALLED):
         return
     agent = {"User-Agent": "fvp-updater"}
-    try:
-        req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest", headers=agent)
-        with urllib.request.urlopen(req, timeout=2.5) as r:
-            tag = json.load(r)["tag_name"]
-    except Exception:
+    tag = latest_tag(agent)
+    if not tag:
         return
     if not re.fullmatch(r"v\d+\.\d+\.\d+", tag) or _ver(tag) <= _ver(APP_VERSION):
         return
